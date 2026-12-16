@@ -8,7 +8,7 @@ let initialized
 async function schema(q){
  await q("CREATE TABLE IF NOT EXISTS lc_sessions(k TEXT PRIMARY KEY,v JSONB,expires TIMESTAMPTZ NOT NULL)")
  await q("CREATE TABLE IF NOT EXISTS lc_apps(id SERIAL PRIMARY KEY,discord TEXT NOT NULL,code TEXT UNIQUE,data JSONB,created TIMESTAMPTZ DEFAULT now(),status TEXT DEFAULT 'Menunggu',note TEXT DEFAULT '',rev INT DEFAULT 0)")
- await q("ALTER TABLE lc_apps ADD COLUMN IF NOT EXISTS notify_in TEXT, ADD COLUMN IF NOT EXISTS notify_out TEXT")
+ await q("ALTER TABLE lc_apps ADD COLUMN IF NOT EXISTS notify_in TEXT, ADD COLUMN IF NOT EXISTS notify_out TEXT, ADD COLUMN IF NOT EXISTS meeting JSONB, ADD COLUMN IF NOT EXISTS internal_note TEXT DEFAULT ''")
  await q("CREATE UNIQUE INDEX IF NOT EXISTS lc_active ON lc_apps(discord) WHERE status <> 'Ditolak'")
 }
 module.exports=async function handler(req,res){
@@ -79,7 +79,7 @@ module.exports=async function handler(req,res){
  }
  if(route==='mine'||route==='daftar'){
  if(!user)return err('Silakan login ulang dengan Discord.',401)
- if(route==='mine')return send(await q('SELECT id,created,status,note FROM lc_apps WHERE discord=$1 ORDER BY id DESC',[user.id]))
+ if(route==='mine')return send(await q('SELECT id,created,status,note,meeting FROM lc_apps WHERE discord=$1 ORDER BY id DESC',[user.id]))
  if(d.account!==user.id)return err('Akun berubah. Muat ulang halaman.')
  delete d.account
 const keys=['Nama panggilan','Usia','Nama karakter','Username Discord','Posisi yang dilamar','Waktu aktif','Pengalaman roleplay dan menjadi staff','Mengapa ingin bergabung dengan tim kami?','Temanmu dilaporkan melanggar aturan. Apa langkahmu?']
@@ -92,15 +92,28 @@ if(Object.keys(d).length!==9||keys.some((k,i)=>typeof d[k]!=='string'||d[k].trim
  return send({code})
  }
  if(route==='cek'){
- const [item]=await q('SELECT status,note FROM lc_apps WHERE code=$1',[hash(d.code)])
+ const [item]=await q('SELECT status,note,meeting FROM lc_apps WHERE code=$1',[hash(d.code)])
  return item?send(item):err('Kode tidak ditemukan.',404)
  }
  if(!(await get('lcadmin'))?.ok)return err('Silakan masuk kembali.',401)
+ if(route==='delete'&&Number.isInteger(d.id)&&Number.isInteger(d.rev)&&d.confirmation==='LC-'+String(d.id).padStart(4,'0')){
+ const deleted=await q('DELETE FROM lc_apps WHERE id=$1 AND rev=$2 RETURNING id',[d.id,d.rev])
+ return deleted.length?send({deleted:true}):err('Data berubah. Perbarui daftar.',409)
+ }
  if(route==='retry'&&Number.isInteger(d.id)&&Number.isInteger(d.rev)&&['inbox','result'].includes(d.kind))return send({notification:await deliver(q,d.id,d.rev,d.kind,origin)})
- if(route==='list')return send(await q('SELECT id,created,status,note,rev,data,notify_in,notify_out FROM lc_apps ORDER BY id DESC'))
+ if(route==='list')return send(await q('SELECT id,created,status,note,rev,data,notify_in,notify_out,meeting,internal_note FROM lc_apps ORDER BY id DESC'))
  if(route==='review'&&Number.isInteger(d.id)&&Number.isInteger(d.rev)&&['Wawancara','Diterima','Ditolak','Menunggu'].includes(d.status)&&typeof d.note==='string'&&d.note.length<=500){
- const changed=await q("UPDATE lc_apps SET status=$1,note=$2,rev=rev+1,notify_out=CASE WHEN status<>$1 THEN 'pending' ELSE notify_out END WHERE id=$3 AND rev=$4 RETURNING id,rev,notify_out",[d.status,d.note,d.id,d.rev])
- if(!changed.length)return err('Data berubah. Perbarui daftar.',409)
+ let meeting=null
+ if(typeof d.internal!=='string'||d.internal.length>800)return err('Periksa catatan internal.')
+ if(d.status==='Wawancara'){
+ try{meeting=require('../lib/interview').normalize(d.meeting)}catch{return err('Lengkapi jadwal, lokasi, pewawancara dan ID kanal yang benar.')}
+ }
+ const value=meeting?JSON.stringify(meeting):null
+ const changed=await q(`UPDATE lc_apps SET status=$1,note=$2,rev=rev+1,meeting=$5::jsonb,internal_note=$6,
+ notify_out=CASE WHEN status<>$1 OR meeting IS DISTINCT FROM $5::jsonb THEN 'pending' ELSE notify_out END
+ WHERE id=$3 AND rev=$4 AND ($5::jsonb IS NULL OR meeting=$5::jsonb OR ($5::jsonb->>'start')::bigint>extract(epoch from now()))
+ RETURNING id,rev,notify_out`,[d.status,d.note,d.id,d.rev,value,d.internal])
+ if(!changed.length)return err('Perbarui daftar dan pastikan jadwal baru belum lewat.',409)
  const a=changed[0]
  return send({notification:a.notify_out==='pending'?await deliver(q,a.id,a.rev,'result',origin):'Status tetap, tanpa ping baru'})
  }

@@ -26,7 +26,22 @@ dialog{max-height:90dvh}dialog h2{margin:0 0 12px}dialog button{margin-top:12px}
 <div id=trial hidden>Mode demo • Gunakan data contoh. Semua data hilang saat halaman dimuat ulang.</div>
 <dialog id=lookup><h2>Cek status lamaran</h2><label>Kode pribadi<input id=token placeholder="Tempel kode lamaran"></label><button class=primary id=findBtn>Cek kode</button> <button onclick="lookup.close()">Tutup</button><div role=status id=result></div></dialog>
 <dialog id=loginBox><h2>Masuk sebagai admin</h2><label>Kata sandi<input type=password id=pw autocomplete=current-password></label><button class=primary id=signIn>Masuk</button> <button onclick="loginBox.close()">Batal</button><div class=notice id=errorLogin></div></dialog>
-<dialog id=panel><div class=row><h2>Seleksi staff</h2><button id=logout>Keluar</button></div><div id=stats></div><div class=row><input id=query placeholder="Cari nama atau Discord" aria-label="Cari pelamar"><select id=filter aria-label="Filter status"><option value="">Semua status</option><option>Menunggu</option><option>Wawancara</option><option>Diterima</option><option>Ditolak</option></select><button id=refresh>Perbarui</button></div><div id=desk><div id=records></div><div id=detail></div></div><div class=notice id=feedback role=status></div></dialog>
+<style>
+#panel{width:min(1170px,97%);padding:24px}
+#panel #desk{grid-template-columns:32% minmax(0,1fr)}
+#panel #records{max-height:65vh}
+#meetingForm,#agendaList{background:#091b32;border:1px solid #24507e;border-radius:16px;padding:18px;margin:10px 0 20px}
+#meetingForm h3{margin:0;color:#82daff}#meetingForm p{font-size:14px}
+#agendaList{display:flex;gap:12px;overflow:auto;padding:12px}
+#agendaList button{text-align:left;white-space:pre-line;min-width:265px;overflow-wrap:anywhere;line-height:1.5;background:#102d52;margin:0}
+#agendaTitle{cursor:pointer;font:16px N;color:#97daff;margin:16px 0}
+#preview7{white-space:pre-wrap;overflow-wrap:anywhere;border-left:3px solid #5ea3ff;background:#112c52;padding:14px;line-height:1.6;margin-top:12px}
+#detail textarea{margin-bottom:14px}
+#detail .remove7{color:#ffacbb;border-color:#ad465e;margin-left:10px}
+#panel #feedback:not(:empty){position:sticky;bottom:0;background:#112847;padding:13px;border-radius:10px}
+#panel .row>*{min-width:0}
+@media(max-width:850px){#panel{padding:16px}#panel #records{max-height:200px}#panel .row select{min-width:130px}}
+</style><dialog id=panel><div class=row><h2>Seleksi staff</h2><button id=logout>Keluar</button></div><div id=stats></div><details open><summary id=agendaTitle>Agenda wawancara</summary><div id=agendaList></div></details><div class=row><input id=query placeholder="Cari nama atau Discord" aria-label="Cari pelamar"><select id=filter aria-label="Filter status"><option value="">Semua status</option><option>Menunggu</option><option>Wawancara</option><option>Diterima</option><option>Ditolak</option></select><select id=job7 aria-label="Posisi"><option value="">Semua posisi</option><option>Helper</option><option>Moderator</option><option>Admin</option></select><button id=refresh>Perbarui</button></div><div id=desk><div id=records></div><div id=detail></div></div><div class=notice id=feedback role=status></div></dialog>
 <header><div class=row><img src="/logo.png" alt=""><strong>LEMBAR CERITA<small>ROLEPLAY</small></strong></div><div id=links><button onclick="result.textContent='';lookup.showModal()">Cek kode</button><button onclick="guide.showModal()">Panduan</button><button id=adminBtn>Admin ↗</button></div></header>
 <main><aside><div id=badge>● &nbsp; PENDAFTARAN DIBUKA</div><h1>REKRUTMEN<br><span>STAFF KOTA</span></h1><p>Dampingi pemain baru dan jaga permainan tetap adil bersama tim Lembar Cerita Roleplay.</p><div id=roles hidden><button>Helper</button><button>Moderator</button><button>Admin</button></div></aside>
 <style>
@@ -89,24 +104,74 @@ if(!r||!r.headers.get('content-type')?.includes('application/json'))throw Error(
 let v=await r.json();if(!r.ok)throw Error(v.error||'Gagal memproses data.');return v
 }
 mode.textContent=demo?'Simulasi lokal. Coba menu Admin setelah mengisi formulir.':'Simpan kode pribadi setelah mengirim untuk melihat hasil seleksi.'
-findBtn.onclick=async()=>{try{let a=await api('cek',{code:token.value.trim()});result.textContent=a.status+'\n'+(a.note||'Belum ada pesan dari admin.')}catch(e){result.textContent=e.message}}
+findBtn.onclick=async()=>{try{let a=await api('cek',{code:token.value.trim()});result.textContent=a.status+'\n'+scheduleText(a.meeting)+(a.note||'Belum ada pesan dari admin.')}catch(e){result.textContent=e.message}}
 adminBtn.onclick=()=>{if(demo)return openPanel();errorLogin.textContent='';loginBox.showModal();pw.focus()}
 pw.onkeydown=e=>{if(e.key==='Enter')signIn.click()}
 signIn.onclick=async()=>{try{await api('login',{password:pw.value});loginBox.close();await openPanel()}catch(e){errorLogin.textContent=e.message}finally{pw.value=''}}
-async function openPanel(){panel.showModal();query.value=filter.value='';await reloadRows()}
-async function reloadRows(){feedback.textContent='';detail.textContent='Pilih pelamar untuk membaca jawaban.';try{rows=await api('list');stats.innerHTML=states.map(s=>'<div>'+s+'<b>'+rows.filter(a=>a.status===s).length+'</b></div>').join('');renderList()}catch(e){feedback.textContent=e.message}}
+async function openPanel(){panel.showModal();query.value=job7.value=filter.value='';await reloadRows()}
+async function reloadRows(){feedback.textContent='';detail.textContent='Pilih pelamar untuk membaca jawaban.';try{rows=await api('list');agenda();stats.innerHTML=states.map(s=>'<div>'+s+'<b>'+rows.filter(a=>a.status===s).length+'</b></div>').join('');renderList()}catch(e){feedback.textContent=e.message}}
 refresh.onclick=reloadRows
 logout.onclick=()=>panel.close()
-panel.onclose=()=>{rows=[];records.replaceChildren();detail.replaceChildren();stats.replaceChildren();api('logout').catch(()=>{})}
+panel.onclose=()=>{rows=[];agendaList.replaceChildren();records.replaceChildren();detail.replaceChildren();stats.replaceChildren();api('logout').catch(()=>{})}
+const refNo=id=>'LC-'+String(id).padStart(4,'0')
+function scheduleText(m){
+ if(!m)return ''
+ const day=new Date(m.start*1000).toLocaleString('id-ID',{weekday:'long',year:'numeric',month:'long',day:'numeric',timeZone:'Asia/Jakarta'})
+ const time=new Date((m.start+25200)*1000).toISOString().slice(11,16)
+ return [day+' • '+time+' WIB • '+m.duration+' menit','Tempat: '+m.place,'Pewawancara: '+m.host,m.channel?'ID kanal: '+m.channel:'',m.guide].filter(Boolean).join('\n')+'\n'
+}
+function agenda(){
+const list=rows.filter(a=>a.status==='Wawancara'&&a.meeting&&a.meeting.start+a.meeting.duration*60>Date.now()/1000).sort((a,b)=>a.meeting.start-b.meeting.start)
+agendaList.replaceChildren()
+agendaTitle.textContent='Agenda wawancara • '+list.length+' sesi'
+for(const a of list){
+const b=document.createElement('button')
+b.textContent=refNo(a.id)+'  /  '+a.data['Nama panggilan']+'\n'+scheduleText(a.meeting).split('\n').slice(0,2).join('\n')
+b.onclick=()=>{review(a);detail.scrollIntoView({block:'start'})}
+agendaList.append(b)}
+if(!list.length)agendaList.textContent='Belum ada jadwal mendatang.'
+}
+function editSchedule(a){
+ const el=document.createElement('section')
+ el.id='meetingForm'
+ el.innerHTML='<h3>Undangan wawancara</h3><p>Informasi di bagian ini tampil di kanal hasil Discord.</p><div class="grid"><label>Tanggal<input type=date id=day7></label><label>Jam mulai (WIB)<input type=time id=hour7></label><label>Durasi (menit)<input type=number min=5 max=240 id=length7></label><label>Pewawancara<input maxlength=70 id=host7 placeholder="Tim rekrutmen"></label><label class=wide>Tempat<input maxlength=120 id=place7 placeholder="Discord • Ruang Interview 1"></label><label class=wide>ID kanal Discord (opsional)<input maxlength=22 inputmode=numeric id=channel7 placeholder="Salin ID voice channel"></label><label class=wide>Petunjuk publik (opsional)<textarea maxlength=350 id=guide7 placeholder="Hadir 10 menit lebih awal dan siapkan mikrofon."></textarea></label></div><div id=preview7></div></section>'
+ decision.closest('label').after(el)
+ const m=a.meeting||{}
+ const iso=m.start?new Date((m.start+25200)*1000).toISOString():''
+ day7.value=iso.slice(0,10);hour7.value=iso.slice(11,16);length7.value=m.duration||30;host7.value=m.host||'';place7.value=m.place||'';channel7.value=m.channel||'';guide7.value=m.guide||''
+ function read(){
+ return {start:Date.parse(day7.value+'T'+hour7.value+':00+07:00')/1000,duration:Number(length7.value),place:place7.value.trim(),host:host7.value.trim(),guide:guide7.value.trim(),channel:channel7.value.trim()}}
+ function update(){
+ el.hidden=decision.value!=='Wawancara'
+ const v=read()
+ const clash=rows.find(b=>b.id!==a.id&&b.meeting&&v.start<b.meeting.start+b.meeting.duration*60&&v.start+v.duration*60>b.meeting.start&&[v.host,v.place].some((x,i)=>x&&x.toLowerCase()===[b.meeting.host,b.meeting.place][i].toLowerCase()))
+ preview7.textContent=v.start?'Pratinjau undangan\n'+scheduleText(v)+(clash?'⚠ Jadwal bertabrakan dengan '+refNo(clash.id):''):'Isi tanggal dan jam untuk melihat pratinjau.'
+ }
+ decision.onchange=el.oninput=update;update()
+ const privacy=document.createElement('label')
+ privacy.innerHTML='Catatan internal • khusus admin<textarea id=internal7 maxlength=800 placeholder="Catatan evaluasi tim"></textarea>'
+ note.closest('label').after(privacy);internal7.value=a.internal_note||''
+ const del=document.createElement('button');del.textContent='Hapus lamaran';del.className='remove7'
+ del.onclick=async()=>{
+ const confirmation=prompt('Hapus permanen '+refNo(a.id)+' milik '+a.data['Nama panggilan']+'? Pelamar bisa mendaftar lagi. Pesan Discord tetap ada. Ketik '+refNo(a.id)+' untuk melanjutkan.')
+ if(confirmation===null)return
+ if(confirmation!==refNo(a.id)){feedback.textContent='Nomor tidak cocok. Penghapusan dibatalkan.';return}
+ try{await api('delete',{id:a.id,rev:a.rev,confirmation});await reloadRows();feedback.textContent=refNo(a.id)+' dihapus.'}catch(e){feedback.textContent=e.message}
+ }
+ detail.append(del)
+ return read
+}
+
 function renderList(){
 records.replaceChildren()
 for(let a of rows){
 let v=pages.flat().map(([key])=>a.data[key])
-if(filter.value&&a.status!==filter.value||![v[0],v[2],v[3]].join(' ').toLowerCase().includes(query.value.toLowerCase()))continue
+if(job7.value&&job7.value!==v[4])continue
+if(filter.value&&a.status!==filter.value||![refNo(a.id),v[0],v[2],v[3],a.data["ID Discord"]].join(' ').toLowerCase().includes(query.value.toLowerCase()))continue
 let b=document.createElement('button');b.style.whiteSpace='pre-line';b.textContent='#'+a.id+'  '+v[0]+'\n'+v[4]+' • '+a.status;if([a.notify_in,a.notify_out].some(x=>x&&x!=='sent'))b.textContent+='\n◉ Periksa Discord'
 b.onclick=()=>{for(const el of records.children)el.classList.toggle('chosen',el===b);review(a)};records.append(b)}
 if(!records.children.length)records.textContent='Tidak ada lamaran.'}
-query.oninput=filter.onchange=renderList
+job7.onchange=query.oninput=filter.onchange=renderList
 function review(a){
 feedback.textContent=''
 detail.innerHTML='<b></b><pre></pre><label>Keputusan<select id=decision>'+states.map(s=>'<option>'+s+'</option>').join('')+'</select></label><label>Pesan untuk pelamar<textarea id=note maxlength=500 placeholder="Misalnya jadwal wawancara dan kanal Discord"></textarea></label><button class=primary id=approve>Konfirmasi keputusan</button>'
@@ -129,10 +194,13 @@ row.append(btn)}
 box.append(row)}
 detail.querySelector('pre').after(box)
 decision.value=a.status;note.value=a.note
+const getMeeting=editSchedule(a)
 approve.onclick=async()=>{const status=decision.value,message=note.value.trim()
-if(status==='Wawancara'&&!message){feedback.textContent='Tulis jadwal atau petunjuk wawancara.';return}
-if(!confirm('Simpan status '+status+' untuk #'+a.id+'? Pesan pribadi tersedia di portal. Perubahan status akan menandai pelamar di Discord.'))return
-try{const r=await api('review',{id:a.id,rev:a.rev,status,note:message});await reloadRows();if(!feedback.textContent)feedback.textContent='Keputusan untuk #'+a.id+' tersimpan. Discord • '+r.notification}catch(e){feedback.textContent=e.message}}}
+const meeting=status==='Wawancara'?getMeeting():null
+if(meeting&&(!meeting.start||!meeting.place||!meeting.host||!Number.isInteger(meeting.duration)||meeting.duration<5||meeting.duration>240||(meeting.channel&&!/^\d{15,22}$/.test(meeting.channel)))){feedback.textContent='Lengkapi waktu, tempat, pewawancara, durasi 5–240 menit dan periksa ID kanal.';return}
+if(!confirm('Simpan '+status+' untuk '+refNo(a.id)+'?\n'+scheduleText(meeting)+'Perubahan status atau jadwal menandai pelamar di Discord.'))return
+approve.disabled=true
+try{const r=await api('review',{id:a.id,rev:a.rev,status,note:message,internal:internal7.value,meeting});await reloadRows();if(!feedback.textContent)feedback.textContent='Keputusan untuk #'+a.id+' tersimpan. Discord • '+r.notification}catch(e){feedback.textContent=e.message;approve.disabled=false}}}
 function draw(){
 msg.textContent=''
 document.querySelector('nav').innerHTML=steps.map((v,i)=>'<span class="'+(i<=page?'active':'')+'"><b>'+(i<page?'✓':i+1)+'</b>'+v+'</span>').join('<i></i>')
@@ -181,7 +249,7 @@ document.head.insertAdjacentHTML('beforeend','<style>.wrap{width:52%;min-width:0
 signOut.onclick=async()=>{try{await api('keluar');location.replace('/')}catch(e){alert(e.message)}}
 myApps.onclick=async()=>{historyList.textContent='Memuat…';historyBox.showModal()
 try{const list=await api('mine');historyList.textContent=list.length?'':'Belum ada lamaran.'
-for(const a of list){const line=document.createElement('p');line.textContent='#'+a.id+' • '+a.status+'\n'+new Date(a.created).toLocaleString('id-ID')+'\n'+(a.note||'Belum ada pesan admin.');historyList.append(line)}}catch(e){historyList.textContent=e.message}}
+for(const a of list){const line=document.createElement('p');line.textContent='#'+a.id+' • '+a.status+'\n'+new Date(a.created).toLocaleString('id-ID')+'\n'+scheduleText(a.meeting)+(a.note||'Belum ada pesan admin.');historyList.append(line)}}catch(e){historyList.textContent=e.message}}
 draw()
 }catch{connect.hidden=true;hint.textContent='Server belum tersedia. Periksa pengaturan Vercel.'}}
 identify()

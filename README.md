@@ -1,4 +1,5 @@
 # Lembar Cerita Roleplay • Rekrutmen Vercel
+Lihat V7.md untuk jadwal, penghapusan, dan upgrade V6.
 Untuk upgrade V5 dan pengaturan Discord, baca [WEBHOOK.md](WEBHOOK.md) terlebih dahulu.
 
 ## 1. Deploy

@@ -7,7 +7,7 @@ Ganti isi proyek GitHub lama dengan ISI folder LC-Staff-V6. Pastikan api, lib, p
 ## Discord
 
 1. Buat kanal privat #lamaran-staff yang hanya dapat dibaca tim seleksi. Di pengaturan kanal → Integrasi → Webhooks buat webhook dan salin URL. Kanal ini menerima nama, usia, Discord, waktu aktif, posisi dan jawaban lengkap.
-2. Buat webhook lain di #hasil-seleksi yang bisa dibaca pelamar. Status dan posisi akan terlihat oleh semua pembaca kanal. Pesan admin, jadwal rinci dan kode cek tetap di portal. Ini pesan kanal, bukan DM.
+2. Buat webhook lain di #hasil-seleksi yang bisa dibaca pelamar. Status, posisi dan semua detail undangan wawancara terlihat oleh semua pembaca kanal. Pesan pribadi dan kode cek tetap di portal. Ini pesan kanal, bukan DM.
 3. Aktifkan Developer Mode di Discord → Advanced. Klik kanan role tim rekrutmen dan salin Role ID. Untuk pengguna tertentu salin User ID. Pastikan role dapat disebut di kanal admin dan anggota punya akses. Notifikasi perangkat mengikuti pengaturan Discord masing-masing.
 4. Simpan nilai berikut di Vercel → Settings → Environment Variables → Production. Gunakan URL webhook Discord standar dari kanal teks, tanpa tanda kutip. Masukkan ID angka saja, pisahkan beberapa ID dengan koma. Isi minimal satu dari dua pilihan ID admin.
 
