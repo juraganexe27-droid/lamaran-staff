@@ -1,3 +1,4 @@
+const {deliver}=require('../lib/discord')
 const {neon}=require('@neondatabase/serverless')
 const {randomBytes,createHash,timingSafeEqual}=require('node:crypto')
 const rnd=()=>randomBytes(32).toString('hex')
@@ -7,6 +8,7 @@ let initialized
 async function schema(q){
  await q("CREATE TABLE IF NOT EXISTS lc_sessions(k TEXT PRIMARY KEY,v JSONB,expires TIMESTAMPTZ NOT NULL)")
  await q("CREATE TABLE IF NOT EXISTS lc_apps(id SERIAL PRIMARY KEY,discord TEXT NOT NULL,code TEXT UNIQUE,data JSONB,created TIMESTAMPTZ DEFAULT now(),status TEXT DEFAULT 'Menunggu',note TEXT DEFAULT '',rev INT DEFAULT 0)")
+ await q("ALTER TABLE lc_apps ADD COLUMN IF NOT EXISTS notify_in TEXT, ADD COLUMN IF NOT EXISTS notify_out TEXT")
  await q("CREATE UNIQUE INDEX IF NOT EXISTS lc_active ON lc_apps(discord) WHERE status <> 'Ditolak'")
 }
 module.exports=async function handler(req,res){
@@ -84,18 +86,23 @@ const keys=['Nama panggilan','Usia','Nama karakter','Username Discord','Posisi y
 d[keys[3]]=user.username
 if(Object.keys(d).length!==9||keys.some((k,i)=>typeof d[k]!=='string'||d[k].trim().length<(i<6?1:15)||d[k].length>(i<6?80:900))||!['Helper','Moderator','Admin'].includes(d[keys[4]])||!Number.isInteger(+d.Usia)||+d.Usia<1||+d.Usia>120)return err('Periksa kembali isian.')
  const code=rnd()
- const saved=await q('INSERT INTO lc_apps(discord,code,data) VALUES($1,$2,$3::jsonb) ON CONFLICT DO NOTHING RETURNING id',[user.id,hash(code),JSON.stringify({...d,'ID Discord':user.id,'Nama Discord':user.name})])
- return saved.length?send({code}):err('Lamaran aktif sudah ada. Buka Lamaran saya.',409)
+ const saved=await q('INSERT INTO lc_apps(discord,code,data,notify_in) VALUES($1,$2,$3::jsonb,\'pending\') ON CONFLICT DO NOTHING RETURNING id',[user.id,hash(code),JSON.stringify({...d,'ID Discord':user.id,'Nama Discord':user.name})])
+ if(!saved.length)return err('Lamaran aktif sudah ada. Buka Lamaran saya.',409)
+ await deliver(q,saved[0].id,0,'inbox',origin)
+ return send({code})
  }
  if(route==='cek'){
  const [item]=await q('SELECT status,note FROM lc_apps WHERE code=$1',[hash(d.code)])
  return item?send(item):err('Kode tidak ditemukan.',404)
  }
  if(!(await get('lcadmin'))?.ok)return err('Silakan masuk kembali.',401)
- if(route==='list')return send(await q('SELECT id,created,status,note,rev,data FROM lc_apps ORDER BY id DESC'))
+ if(route==='retry'&&Number.isInteger(d.id)&&Number.isInteger(d.rev)&&['inbox','result'].includes(d.kind))return send({notification:await deliver(q,d.id,d.rev,d.kind,origin)})
+ if(route==='list')return send(await q('SELECT id,created,status,note,rev,data,notify_in,notify_out FROM lc_apps ORDER BY id DESC'))
  if(route==='review'&&Number.isInteger(d.id)&&Number.isInteger(d.rev)&&['Wawancara','Diterima','Ditolak','Menunggu'].includes(d.status)&&typeof d.note==='string'&&d.note.length<=500){
- const changed=await q('UPDATE lc_apps SET status=$1,note=$2,rev=rev+1 WHERE id=$3 AND rev=$4 RETURNING id',[d.status,d.note,d.id,d.rev])
- return changed.length?send({}):err('Data berubah. Perbarui daftar.',409)
+ const changed=await q("UPDATE lc_apps SET status=$1,note=$2,rev=rev+1,notify_out=CASE WHEN status<>$1 THEN 'pending' ELSE notify_out END WHERE id=$3 AND rev=$4 RETURNING id,rev,notify_out",[d.status,d.note,d.id,d.rev])
+ if(!changed.length)return err('Data berubah. Perbarui daftar.',409)
+ const a=changed[0]
+ return send({notification:a.notify_out==='pending'?await deliver(q,a.id,a.rev,'result',origin):'Status tetap, tanpa ping baru'})
  }
  return err('Permintaan tidak dikenal.')
  }catch(e){if(e.code==='23505')return err('Akun ini sudah mempunyai lamaran aktif.',409);console.error('LC error',e.code||e.name);return err('Periksa koneksi database dan konfigurasi Vercel.',503)}

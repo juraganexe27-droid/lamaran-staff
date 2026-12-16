@@ -103,7 +103,8 @@ records.replaceChildren()
 for(let a of rows){
 let v=pages.flat().map(([key])=>a.data[key])
 if(filter.value&&a.status!==filter.value||![v[0],v[2],v[3]].join(' ').toLowerCase().includes(query.value.toLowerCase()))continue
-let b=document.createElement('button');b.style.whiteSpace='pre-line';b.textContent='#'+a.id+'  '+v[0]+'\n'+v[4]+' • '+a.status;b.onclick=()=>{for(const el of records.children)el.classList.toggle('chosen',el===b);review(a)};records.append(b)}
+let b=document.createElement('button');b.style.whiteSpace='pre-line';b.textContent='#'+a.id+'  '+v[0]+'\n'+v[4]+' • '+a.status;if([a.notify_in,a.notify_out].some(x=>x&&x!=='sent'))b.textContent+='\n◉ Periksa Discord'
+b.onclick=()=>{for(const el of records.children)el.classList.toggle('chosen',el===b);review(a)};records.append(b)}
 if(!records.children.length)records.textContent='Tidak ada lamaran.'}
 query.oninput=filter.onchange=renderList
 function review(a){
@@ -111,11 +112,27 @@ feedback.textContent=''
 detail.innerHTML='<b></b><pre></pre><label>Keputusan<select id=decision>'+states.map(s=>'<option>'+s+'</option>').join('')+'</select></label><label>Pesan untuk pelamar<textarea id=note maxlength=500 placeholder="Misalnya jadwal wawancara dan kanal Discord"></textarea></label><button class=primary id=approve>Konfirmasi keputusan</button>'
 detail.querySelector('b').textContent='#'+a.id+' • '+new Date(a.created).toLocaleString('id-ID')
 detail.querySelector('pre').textContent=[...pages.flat().map(([key])=>key),'ID Discord','Nama Discord'].map(k=>k+'\n'+a.data[k]).join('\n\n')
+const box=document.createElement('div')
+box.style.cssText='padding:12px 0;line-height:2;color:#a9ccff;font-size:13px'
+for(const [kind,label,x] of [['inbox','Lamaran ke admin',a.notify_in],['result','Hasil ke pelamar',a.notify_out]]){
+const row=document.createElement('div')
+const retry=x==='failed'||x==='pending'||(Number(x)>0&&Date.now()-Number(x)>60000)
+row.textContent=label+' • '+(!x?'Belum ada pengiriman':x==='sent'?'Terkirim ✓':x==='failed'?'Gagal':'Dalam proses')
+if(retry){
+const btn=document.createElement('button')
+btn.style.cssText='padding:6px 9px;margin:0 0 0 10px'
+btn.textContent='Kirim ulang'
+btn.onclick=async()=>{if(!confirm('Periksa kanal Discord agar tidak mengirim dua kali. Lanjutkan?'))return
+btn.disabled=true
+try{const r=await api('retry',{id:a.id,rev:a.rev,kind});await reloadRows();feedback.textContent=label+' • '+r.notification}catch(e){feedback.textContent=e.message;btn.disabled=false}}
+row.append(btn)}
+box.append(row)}
+detail.querySelector('pre').after(box)
 decision.value=a.status;note.value=a.note
 approve.onclick=async()=>{const status=decision.value,message=note.value.trim()
 if(status==='Wawancara'&&!message){feedback.textContent='Tulis jadwal atau petunjuk wawancara.';return}
-if(!confirm('Simpan status '+status+' untuk #'+a.id+'? Pesan akan terlihat oleh pelamar.'))return
-try{await api('review',{id:a.id,rev:a.rev,status,note:message});await reloadRows();if(!feedback.textContent)feedback.textContent='Keputusan untuk #'+a.id+' tersimpan.'}catch(e){feedback.textContent=e.message}}}
+if(!confirm('Simpan status '+status+' untuk #'+a.id+'? Pesan pribadi tersedia di portal. Perubahan status akan menandai pelamar di Discord.'))return
+try{const r=await api('review',{id:a.id,rev:a.rev,status,note:message});await reloadRows();if(!feedback.textContent)feedback.textContent='Keputusan untuk #'+a.id+' tersimpan. Discord • '+r.notification}catch(e){feedback.textContent=e.message}}}
 function draw(){
 msg.textContent=''
 document.querySelector('nav').innerHTML=steps.map((v,i)=>'<span class="'+(i<=page?'active':'')+'"><b>'+(i<page?'✓':i+1)+'</b>'+v+'</span>').join('<i></i>')

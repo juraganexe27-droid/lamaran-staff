@@ -1,1 +1,1 @@
-{"name":"lc-staff-vercel","private":true,"version":"5.0.0","engines":{"node":"24.x"},"dependencies":{"@neondatabase/serverless":"^1.0.2"}}
+{"name":"lc-staff-vercel","private":true,"version":"6.0.0","engines":{"node":"24.x"},"dependencies":{"@neondatabase/serverless":"^1.0.2"}}
