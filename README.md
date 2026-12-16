@@ -1,12 +1,14 @@
 # Lembar Cerita Roleplay • Rekrutmen Vercel
+**Mulai dari [V9.md](V9.md) untuk upgrade dari V8.**
+Upgrade V8 — Buka Admin → Kelola posisi. Lihat POSISI.md untuk petunjuk.
 Lihat V7.md untuk jadwal, penghapusan, dan upgrade V6.
 Untuk upgrade V5 dan pengaturan Discord, baca [WEBHOOK.md](WEBHOOK.md) terlebih dahulu.
 
 ## 1. Deploy
 
-Ekstrak ZIP. Buka folder LC-Vercel yang memuat package.json, vercel.json, api dan public. Upload ISI folder ini ke repositori GitHub pribadi lalu impor lewat https://vercel.com/new . Pilih Other, Root Directory berisi package.json, Output Directory public. Biarkan perintah instalasi otomatis dan build kosong. Deploy pertama menampilkan halaman dengan login belum aktif.
+Ekstrak ZIP. Buka folder LC-Staff-V9 yang memuat package.json, vercel.json, api dan public. Upload ISI folder ini ke repositori GitHub pribadi lalu impor lewat https://vercel.com/new . Pilih Other, Root Directory berisi package.json, Output Directory public. Biarkan perintah instalasi otomatis dan build kosong. Deploy pertama menampilkan halaman dengan login belum aktif.
 
-Alternatif Windows tanpa GitHub, instal Node.js 24 dan buka PowerShell di folder LC-Vercel. Jalankan:
+Alternatif Windows tanpa GitHub, instal Node.js 24 dan buka PowerShell di folder LC-Staff-V9. Jalankan:
 
     npx vercel@latest login
     npx vercel@latest --prod
