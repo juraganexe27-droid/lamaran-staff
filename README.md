@@ -6,7 +6,7 @@ Untuk upgrade V5 dan pengaturan Discord, baca [WEBHOOK.md](WEBHOOK.md) terlebih 
 
 ## 1. Deploy
 
-Ekstrak ZIP. Buka folder LC-Staff-V9 yang memuat package.json, vercel.json, api dan public. Upload ISI folder ini ke repositori GitHub pribadi lalu impor lewat https://vercel.com/new . Pilih Other, Root Directory berisi package.json, Output Directory public. Biarkan perintah instalasi otomatis dan build kosong. Deploy pertama menampilkan halaman dengan login belum aktif.
+Ekstrak ZIP. Buka folder hasil ekstraksi yang memuat package.json, vercel.json, api dan public. Upload ISI folder ini ke repositori GitHub pribadi lalu impor lewat https://vercel.com/new . Pilih Other, Root Directory berisi package.json, Output Directory public. Biarkan perintah instalasi otomatis dan build kosong. Deploy pertama menampilkan halaman dengan login belum aktif.
 
 Alternatif Windows tanpa GitHub, instal Node.js 24 dan buka PowerShell di folder LC-Staff-V9. Jalankan:
 

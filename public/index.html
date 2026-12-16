@@ -41,20 +41,111 @@ dialog{max-height:90dvh}dialog h2{margin:0 0 12px}dialog button{margin-top:12px}
 #panel #feedback:not(:empty){position:sticky;bottom:0;background:#112847;padding:13px;border-radius:10px}
 #panel .row>*{min-width:0}
 @media(max-width:850px){#panel{padding:16px}#panel #records{max-height:200px}#panel .row select{min-width:130px}}
-</style><dialog id=panel><div class=row><h2>Seleksi staff</h2><button id=logout>Keluar</button></div><div id=stats></div><details open><summary id=agendaTitle>Agenda wawancara</summary><div id=agendaList></div></details><div class=row><input id=query placeholder="Cari nama atau Discord" aria-label="Cari pelamar"><select id=filter aria-label="Filter status"><option value="">Semua status</option><option>Menunggu</option><option>Wawancara</option><option>Diterima</option><option>Ditolak</option></select><select id=job7 aria-label="Posisi"><option value="">Semua posisi</option><option>Helper</option><option>Moderator</option><option>Admin</option></select><button id=refresh>Perbarui</button></div><div id=desk><div id=records></div><div id=detail></div></div><div class=notice id=feedback role=status></div></dialog>
+</style><dialog id=jobModal>
+<div class=row><h2>Kelola posisi</h2><button onclick="jobModal.close()">Tutup</button></div>
+<p>Atur lowongan yang terlihat di portal. Perubahan tidak mengubah lamaran lama.</p>
+<div class=manager8>
+<section><button class=primary id=addJob>＋ Buat posisi</button><div id=jobList></div></section>
+<section>
+<div id=cardPreview></div>
+<label>Nama posisi<input id=jobName maxlength=40 placeholder="Contoh: Event Organizer"></label>
+<label>Kuota lamaran aktif • 0 tanpa batas<input id=cap9 type=number min=0 max=9999 value=0></label><details open><summary>Pertanyaan khusus posisi</summary><div id=qList9></div><button id=newQuestion9>＋ Pertanyaan</button><p>Maksimal 8 pertanyaan wajib di luar tiga pertanyaan umum.</p></details><label>Deskripsi singkat<textarea id=jobAbout maxlength=150 placeholder="Tugas utama dan kriteria pelamar"></textarea></label>
+<div class=row><label>Ikon<select id=jobIcon></select></label><label>Warna<input type=color id=jobColor></label><label><input type=checkbox id=jobActive> Dibuka</label></div>
+<div class=row><button id=saveJob class=primary>Simpan posisi</button><button id=eraseJob>Hapus posisi</button></div>
+</section></div><div id=jobMsg class=notice role=status></div></dialog>
+<style>
+#jobModal{width:min(900px,96%)}#jobModal p{max-width:none;font-size:14px}
+.manager8{display:grid;grid-template-columns: minmax(220px,2fr) minmax(0,3fr);gap:24px}
+#jobList{max-height:410px;overflow:auto}#jobList button,#addJob{width:100%;text-align:left}
+#jobList button{white-space:pre-line;line-height:1.65;overflow-wrap:anywhere;background:#102443}
+#jobList button.current{border-color:#63c9ff;background:#1a3766}
+#jobModal label{display:block;margin:14px 0}#jobColor{height:44px;padding:4px;width:78px}#jobIcon{padding:10px}
+#eraseJob{color:#ff9fb2}#roles{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));max-width:540px;gap:12px;max-height:320px;overflow:auto;padding:3px}
+#roles[hidden],#roles[style*="none"]{display:none!important}
+#roles .role8,#cardPreview .role8{background:linear-gradient(120deg,color-mix(in srgb,var(--accent) 15%,#091528),#061328f5);width:100%;position:relative;border:1px solid #ffffff30;border-left:3px solid var(--accent);border-radius:16px;padding:18px;text-align:left;display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:center;overflow-wrap:anywhere;box-shadow:0 6px 18px #0002}
+#roles .role8:before{content:none}
+.role8 b{font-size:18px}.role8 span{font:13px/1.5 Arial;color:#c2d4eb;grid-column:1/-1}.role8 i{font:21px Arial;background:#ffffff10;border-radius:10px;padding:8px}
+#roles .role8:hover,#roles .role8.picked{border-color:var(--accent);box-shadow:inset 0 0 24px #3aaaff29}
+#roles .role8.picked:after{content:'✓';color:#96ffda;position:absolute;right:8px;top:4px}
+#entry #roleSummary{margin:18px auto 0;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;max-height:98px;overflow:auto}
+#roleSummary button{border:1px solid #668bc55c;font-size:13px;padding:8px 13px;background:#111f3d;border-radius:30px;overflow-wrap:anywhere}
+#roleSummary button.active8{border-color:var(--accent);background:#203a61}
+#entry #intro8{margin-top:10px;overflow-wrap:anywhere;font-size:14px}
+#panel h2,#jobModal h2{margin:0}#panel .toolbar8{display:flex;gap:8px}
+#panel #records button{border-left:3px solid var(--tag,#438eff);border-radius:12px;line-height:1.7}
+#panel #records button.chosen{background:linear-gradient(105deg,#1c4880,#112f57)}
+#panel #stats div{background:linear-gradient(120deg,#152f58,#101e37);border-radius:16px}
+#panel #detail pre{background:#071124;border:1px solid #2c4564;padding:20px}
+#panel #detail> b{font-size:17px;color:#a6dfff}
+#jobModal::backdrop{background:#030918cf}
+button:disabled{opacity:.55;cursor:wait}
+@media(max-width:700px){.manager8{display:block}#jobList{max-height:135px;margin-bottom:14px}#panel .toolbar8{width:100%;justify-content:space-between}#roles{grid-template-columns:1fr;max-height:270px}#jobModal .row{gap:6px;flex-wrap:wrap}}
+</style>
+<style>
+body:has(#panel[open]){overflow:hidden}
+#panel{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:none;border-radius:0;background:radial-gradient(ellipse at top right,#102955,#081326 55%);overflow:auto}
+#panel[open]{display:grid;grid-template-columns:242px minmax(0,1fr);align-items:start}
+#rail9{position:sticky;top:0;padding:30px 18px;background:#060e1e;border-right:1px solid #223451;min-height:100dvh}
+.brand9{padding:0 12px 30px;font:16px N}.brand9 img{display:block;margin-bottom:15px}.brand9 small{letter-spacing:2px;text-transform:uppercase}
+#rail9 button{display:block;border:none;text-align:left;padding:15px;width:100%;color:#b0c2df;margin:4px 0}
+#rail9 button.active,#rail9 button:hover{color:white;background:linear-gradient(100deg,#205edf,#18458f)}
+#rail9 #logout{margin-top:32px;border-top:1px solid #243149;border-radius:0;color:#ffb4bf}
+#work9{padding:clamp(18px,3vw,46px);min-width:0}
+#panel article,#panel #desk,#panel #stats div{padding:22px;background:#101f39eb;border:1px solid #273e60;border-radius:18px;margin-bottom:16px;min-width:0}
+#panel #stats div{margin-bottom:0}#panel #stats b{font:36px N}#panel h3{font:18px N;margin:0 0 18px}
+.split9{display:grid;grid-template-columns:1.25fr 1fr;gap:16px}
+#chart9{display:flex;align-items:end;gap:5%;height:180px;text-align:center;font-size:12px;color:#abc8ff}
+#chart9 div{flex:1}#chart9 i{display:block;margin:8px auto;background:linear-gradient(#56e3ff,#225be9);border-radius:7px 7px 2px 2px;max-width:46px}
+#usage9{max-height:196px;overflow:auto}#usage9 progress{display:block;margin:10px 0 20px;width:100%;height:8px;accent-color:#47abff}
+#panel article button{margin:8px 5px 0 0}
+#latest9 button,#members9 button,#events9 div{display:block;width:100%;text-align:left;border:none;border-top:1px solid #293c5d;padding:14px 6px;font-size:14px;overflow-wrap:anywhere}
+#latest9 button:hover,#members9 button:hover{background:#152d54}
+#panel #desk{margin-top:18px}#panel #feedback{background:#13396a;bottom:10px}
+#panel input,#panel select,#panel textarea{background:#081429}
+#panel #detail pre{max-height:360px}
+#qList9 input{font-size:14px}#jobModal{width:min(1020px,96%)}
+#jobModal details{background:#091730;padding:14px;border-radius:12px;margin:12px 0}
+#jobModal summary{cursor:pointer;color:#88cdff}
+#panel #stats div{cursor:pointer}#entry{border-radius:30px}
+#panel #sync9{margin:0}
+@media(max-width:980px){#panel[open]{display:block}#rail9{position:static;display:flex;gap:8px;overflow:auto;padding:12px;min-height:0}#rail9 button,#rail9 #logout{white-space:nowrap;width:auto;margin:0;padding:12px}#rail9 .brand9{display:none}.split9{grid-template-columns:1fr}#panel #desk{padding:12px}#work9{padding:14px}#panel #title9{font-size:23px}#panel #stats div{padding:12px}}
+#entry #connect,#next,.primary,#rail9 button.active{background:linear-gradient(120deg,var(--accent9,#346bff),color-mix(in srgb,var(--accent9,#346bff),#192956 38%))}h1 span{background-image:linear-gradient(110deg,#80f2ff,var(--accent9,#346bff))}
+</style>
+<dialog id=theme9><h2>Tampilan portal</h2><p>Kosongkan untuk memakai aset bawaan. Gunakan URL gambar HTTPS langsung.</p>
+<label>Judul baris kedua<input id=head9 maxlength=18 placeholder="STAFF KOTA"></label><label>Deskripsi<textarea id=copy9 maxlength=160></textarea></label>
+<label>Logo<input id=logo9 type=url placeholder="https://..."></label><label>Latar kota<input id=bg9 type=url placeholder="https://..."></label><label>Warna utama<input type=color id=color9 style="height:44px;padding:5px"></label>
+<button class=primary id=saveTheme9>Simpan</button> <button onclick="theme9.close()">Tutup</button><div id=themeMsg class=notice></div></dialog>
+<dialog id=panel><div id=rail9>
+<div class=brand9><img src="/logo.png" alt="">LEMBAR CERITA<small id=level9></small></div>
+<button id=home9>▦　Ringkasan</button>
+<button id=apps9>▤　Lamaran</button>
+<button id=dates9>◷　Wawancara</button>
+<button id=manageJobs>＋　Posisi & formulir</button>
+<button id=team9>♙　Akses & blokir</button>
+<button id=log9>↻　Aktivitas</button>
+<button id=design9>✧　Tampilan portal</button><button id=logout>↗　Tutup panel</button>
+</div>
+<div id=work9><div class=row><h2 id=title9>Pusat rekrutmen</h2><button id=sync9>↻ Perbarui</button></div>
+<div id=stats></div>
+<section id=summary9><div class=split9><article><h3>Lamaran 7 hari terakhir</h3><div id=chart9></div></article><article><h3>Kuota per posisi</h3><div id=usage9></div></article></div><article><h3>Lamaran terbaru</h3><div id=latest9></div></article></section>
+<section id=access9 hidden><article><h3>Kelola ID Discord</h3><input id=uid9 placeholder="ID pengguna Discord" inputmode=numeric maxlength=22>
+<div class=row id=grant9><select id=rank9><option>Interviewer</option><option>Management</option><option>Owner</option><option value="">Cabut akses</option></select><button id=apply9 class=primary>Simpan akses</button></div>
+<button id=ban9>Blokir pendaftaran</button> <button id=free9>Buka blokir</button><p>Blokir hanya berlaku untuk lamaran baru. Cabut akses secara terpisah.</p><div id=members9></div></article></section>
+<section id=audit9 hidden><article><h3>100 perubahan terakhir</h3><div id=events9></div></article></section>
+<details open><summary id=agendaTitle>Agenda wawancara</summary><div id=agendaList></div></details><div class=row id=tools9><input id=query placeholder="Cari nama atau Discord" aria-label="Cari pelamar"><select id=filter aria-label="Filter status"><option value="">Semua status</option><option>Menunggu</option><option>Wawancara</option><option>Diterima</option><option>Ditolak</option></select><select id=job7 aria-label="Posisi"><option value="">Semua posisi</option></select><button id=refresh>Perbarui</button></div><div id=batch9><button id=csv9>Ekspor CSV</button> <button id=bulk9>Proses pilihan</button></div><div id=desk><div id=records></div><div id=detail></div></div><div class=notice id=feedback role=status></div></div></dialog>
 <header><div class=row><img src="/logo.png" alt=""><strong>LEMBAR CERITA<small>ROLEPLAY</small></strong></div><div id=links><button onclick="result.textContent='';lookup.showModal()">Cek kode</button><button onclick="guide.showModal()">Panduan</button><button id=adminBtn>Admin ↗</button></div></header>
-<main><aside><div id=badge>● &nbsp; PENDAFTARAN DIBUKA</div><h1>REKRUTMEN<br><span>STAFF KOTA</span></h1><p>Dampingi pemain baru dan jaga permainan tetap adil bersama tim Lembar Cerita Roleplay.</p><div id=roles hidden><button>Helper</button><button>Moderator</button><button>Admin</button></div></aside>
+<main><aside><div id=badge>REKRUTMEN STAFF</div><h1>REKRUTMEN<br><span>STAFF KOTA</span></h1><p>Dampingi pemain baru dan jaga permainan tetap adil bersama tim Lembar Cerita Roleplay.</p><div id=roles hidden></div></aside>
 <style>
 #entry{width:52%;background:linear-gradient(130deg,#1b2f5c,#0a1228);padding:38px;border-radius:25px;border:1px solid #405988;box-shadow:0 22px 100px #01061599}
 #entry svg{width:57px;fill:#a3afff}#entry a{display:block;padding:16px;text-align:center;background:#5865f2;border-radius:12px;color:white;text-decoration:none;font:17px N;margin:25px 0 14px}
 #entry a:hover{background:#6876ff}#identity{display:flex;align-items:center;gap:10px;margin-bottom:25px;flex-wrap:wrap}#identity img{width:46px;border-radius:50%}#identity b{flex:1;overflow-wrap:anywhere}#identity button{padding:9px}input[readonly]{color:#8bcfff}#history p{white-space:pre-wrap;overflow-wrap:anywhere;border-left:3px solid #5865f2;padding:12px;background:#09152a}
 [hidden]{display:none!important}@media(max-width:850px){#entry{width:100%;padding:24px}}
 </style>
-<section id=entry><img class=crest alt=""><h2>Gabung tim kami</h2><p>Pilih posisi Helper, Moderator, atau Admin setelah masuk dengan akun Discord kamu.</p><a id=connect href="/api/staff?route=discord"><svg viewBox="0 0 64 50"><path fill-rule="evenodd" d="M15 5L24 2L26 7Q32 6 38 7L40 2L49 5Q61 20 61 39L46 47L42 40L49 36Q32 44 15 36L22 40L18 47L3 39Q3 20 15 5M16 26a5 6 0 1 0 10 0a5 6 0 1 0-10 0M38 26a5 6 0 1 0 10 0a5 6 0 1 0-10 0"/></svg>Masuk dengan Discord</a><p id=hint>Kami hanya meminta akses profil dasar, termasuk nama, avatar, dan ID Discord.</p><div id=how><span>01 Masuk</span><i></i><span>02 Daftar</span><i></i><span>03 Hasil</span></div></section>
+<section id=entry><img class=crest alt=""><h2>Pilih posisi yang tersedia</h2><div id=roleSummary></div><p id=intro8>Memuat posisi yang tersedia…</p><a id=connect href="/api/staff?route=discord"><svg viewBox="0 0 64 50"><path fill-rule="evenodd" d="M15 5L24 2L26 7Q32 6 38 7L40 2L49 5Q61 20 61 39L46 47L42 40L49 36Q32 44 15 36L22 40L18 47L3 39Q3 20 15 5M16 26a5 6 0 1 0 10 0a5 6 0 1 0-10 0M38 26a5 6 0 1 0 10 0a5 6 0 1 0-10 0"/></svg>Masuk dengan Discord</a><p id=hint>Kami hanya meminta akses profil dasar, termasuk nama, avatar, dan ID Discord.</p><div id=how><span>01 Masuk</span><i></i><span>02 Daftar</span><i></i><span>03 Hasil</span></div></section>
 <dialog id=historyBox><h2>Lamaran saya</h2><div id=historyList></div><button onclick="historyBox.close()">Tutup</button></dialog>
 <style>@font-face{font-family:Display;src:url(/display.woff2)}
 body{background:#03091a;color:#f6faff}
-body:before{mask-image:none;background:linear-gradient(180deg,#020817e6,#040e2499 35%,transparent 62%,#01071517 80%,#020718df),url(/city.png) left bottom/100% auto no-repeat;position:fixed;z-index:-1}
+body:before{mask-image:none;background:linear-gradient(180deg,#020817e6,#040e2499 35%,transparent 62%,#01071517 80%,#020718df),var(--image9,url(/city.png)) left bottom/100% auto no-repeat;position:fixed;z-index:-1}
 header,main,footer{width:min(1280px,88%)}header{height:88px}header img{width:58px}header strong{font-size:17px}small{letter-spacing:5px}
 #links button{border:none;background:none;color:#dce9ff}#links #adminBtn{border:1px solid #91bbff47;background:#0f213baa;padding-inline:20px}
 #links button:hover{color:#86dfff;background:#24497766}
@@ -85,14 +176,14 @@ dialog::backdrop{background:#010819b8;backdrop-filter:blur(7px)}
 @media(prefers-reduced-motion:no-preference){@keyframes reveal{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}#entry,aside,dialog[open],.grid{animation:reveal .4s ease-out}}
 </style><form hidden>
 <nav></nav><h2></h2><p id=desc></p><div id=fields></div><div class="row actions"><button type=button id=back>Kembali</button><button id=next>Lanjutkan →</button></div><div role=status id=msg></div></form></main>
-<footer><span>© Lembar Cerita Roleplay</span><span>FIVEM &nbsp; / &nbsp; STAFF RECRUITMENT</span></footer>
+<footer><span>© Lembar Cerita Roleplay · v9.0.1</span><span>FIVEM &nbsp; / &nbsp; STAFF RECRUITMENT</span></footer>
 
-<dialog id=guide><h2>Panduan pendaftaran</h2><p>Pilih Helper untuk mendampingi pemain baru, Moderator untuk menangani laporan, atau Admin untuk mengelola operasional kota.</p><p>Gunakan username Discord aktif. Jawab dengan contoh konkret dan hindari membagikan kata sandi atau data sensitif.</p><p id=mode></p><button onclick="guide.close()">Mengerti</button></dialog>
+<dialog id=guide><h2>Panduan pendaftaran</h2><p>Pilih kartu posisi untuk melihat tugasnya. Masuk dengan Discord untuk mengisi formulir.</p><p>Gunakan username Discord aktif. Jawab dengan contoh konkret dan hindari membagikan kata sandi atau data sensitif.</p><p id=mode></p><button onclick="guide.close()">Mengerti</button></dialog>
 <script>
 document.querySelector('.crest').src=document.querySelector('header img').src
 
 const form=document.querySelector('form'),data={},steps=['Identitas','Seleksi','Tinjau'],pages=[
-[['Nama panggilan','Contoh Bima'],['Usia','Tahun','number'],['Nama karakter','Nama lengkap IC'],['Username Discord','Contoh bima.rp'],['Posisi yang dilamar','Pilih posisi','Helper|Moderator|Admin'],['Waktu aktif','Contoh 19.00–22.00 WIB']],
+[['Nama panggilan','Contoh Bima'],['Usia','Tahun','number'],['Nama karakter','Nama lengkap IC'],['Username Discord','Contoh bima.rp'],['Posisi yang dilamar','Pilih posisi','job'],['Waktu aktif','Contoh 19.00–22.00 WIB']],
 [['Pengalaman roleplay dan menjadi staff','Ceritakan pengalamanmu, termasuk jika baru pertama mendaftar.','area'],['Mengapa ingin bergabung dengan tim kami?','Apa yang ingin kamu bantu di kota ini?','area'],['Temanmu dilaporkan melanggar aturan. Apa langkahmu?','Jelaskan cara kamu memeriksa laporan secara adil.','area']]]
 let page=0,online=true,summary=''
 const demo=false,states=['Menunggu','Wawancara','Diterima','Ditolak']
@@ -105,14 +196,108 @@ let v=await r.json();if(!r.ok)throw Error(v.error||'Gagal memproses data.');retu
 }
 mode.textContent=demo?'Simulasi lokal. Coba menu Admin setelah mengisi formulir.':'Simpan kode pribadi setelah mengirim untuk melihat hasil seleksi.'
 findBtn.onclick=async()=>{try{let a=await api('cek',{code:token.value.trim()});result.textContent=a.status+'\n'+scheduleText(a.meeting)+(a.note||'Belum ada pesan dari admin.')}catch(e){result.textContent=e.message}}
-adminBtn.onclick=()=>{if(demo)return openPanel();errorLogin.textContent='';loginBox.showModal();pw.focus()}
+let currentTheme={}
+const logoBase=document.querySelector('header img').src,copyBase=document.querySelector('aside p').textContent
+function applyTheme(t={}){
+ currentTheme=t
+ for(const el of document.querySelectorAll('header img,.crest,.brand9 img'))el.src=t.logo||logoBase
+ const h=document.querySelector('h1 span');h.textContent=t.headline||'STAFF KOTA';h.style.overflowWrap='anywhere'
+ document.querySelector('aside p').textContent=t.copy||copyBase
+ const c=t.accent||'#346bff'
+ document.documentElement.style.setProperty('--accent9',c)
+ document.body.style.setProperty('--image9',t.bg?'url('+JSON.stringify(t.bg)+')':'url(/city.png)')
+}
+design9.onclick=()=>{const t=currentTheme;head9.value=t.headline||'';copy9.value=t.copy||'';logo9.value=t.logo||'';bg9.value=t.bg||'';color9.value=t.accent||'#346bff';themeMsg.textContent='';theme9.showModal()}
+saveTheme9.onclick=async()=>{try{const d={logo:logo9.value.trim(),bg:bg9.value.trim(),accent:color9.value,headline:head9.value.trim(),copy:copy9.value.trim()};applyTheme(demo?d:await api('brand',d));themeMsg.textContent='Tampilan tersimpan.'}catch(e){themeMsg.textContent=e.message}}
+let privilege='Owner',extra9=[],view9='home',visible9=[]
+const get9=id=>document.getElementById(id)
+const say9=e=>{feedback.textContent=e.message}
+function text9(parent,tag,str){
+ const el=document.createElement(tag);el.textContent=str;parent.append(el);return el
+}
+function summaryDashboard(){
+ const day=t=>new Date(t+25200000).toISOString().slice(0,10)
+ const days=Array.from({length:7},(_,i)=>day(Date.now()-(6-i)*86400000))
+ const totals=days.map(d=>rows.filter(a=>day(+new Date(a.created))===d).length)
+ chart9.replaceChildren()
+ totals.forEach((n,i)=>{const col=text9(chart9,'div',String(n));text9(col,'i','').style.height=(3+116*n/Math.max(1,...totals))+'px';text9(col,'span',days[i].slice(8))})
+ usage9.replaceChildren()
+ for(const job of catalog.items){
+ const used=rows.filter(r=>r.data[jobKey]===job.name&&r.status!=='Ditolak').length
+ text9(usage9,'div',job.icon+' '+job.name+'  ·  '+used+' / '+(job.quota||'∞')+(!job.open?' • Ditutup':job.quota&&used>=job.quota?' • Penuh':''))
+ const bar=text9(usage9,'progress','');bar.max=job.quota||Math.max(1,rows.length);bar.value=used
+ }
+ latest9.replaceChildren()
+ for(const a of rows.slice(0,5))text9(latest9,'button',refNo(a.id)+'　'+a.data['Nama panggilan']+'　 ·　'+a.data[jobKey]+'　 ·　'+a.status).onclick=()=>{switch9('apps');review(a)}
+ if(!rows.length)latest9.textContent='Belum ada lamaran.'
+ Array.from(stats.children).forEach((el,i)=>el.onclick=()=>{filter.value=states[i];query.value=job7.value='';switch9('apps');renderList()})
+}
+async function switch9(key){
+ view9=key
+ const names={home:'Ringkasan rekrutmen',apps:'Daftar lamaran',dates:'Agenda wawancara',team:'Akses & blokir',log:'Aktivitas admin'}
+ title9.textContent=names[key]
+ for(const k in names)get9(k+'9').classList.toggle('active',key===k)
+ summary9.hidden=key!=='home';stats.hidden=!['home','apps'].includes(key)
+ tools9.hidden=desk.hidden=batch9.hidden=key!=='apps'
+ agendaTitle.parentElement.hidden=key!=='dates'
+ access9.hidden=key!=='team';audit9.hidden=key!=='log'
+ feedback.textContent='';panel.scrollTop=0
+ try{
+ if(key==='team'){
+ members9.replaceChildren()
+ for(const m of await api('members'))text9(members9,'button',m.discord+'　'+(m.priv||'Pelamar')+(m.blocked?' • Diblokir':'')).onclick=()=>{uid9.value=m.discord;rank9.value=m.priv||''}
+ }
+ if(key==='log'){
+ events9.replaceChildren()
+ for(const e of await api('logs'))text9(events9,'div',new Date(e.at_time).toLocaleString('id-ID')+'  ·  '+e.actor+'  ·  '+e.action)
+ if(!events9.children.length)events9.textContent='Belum ada perubahan.'
+ }
+ }catch(e){say9(e)}
+}
+for(const k of ['home','apps','dates','team','log'])get9(k+'9').onclick=()=>switch9(k)
+async function change9(action,params){
+ const discord=uid9.value.trim()
+ if(!/^\d{15,22}$/.test(discord)){feedback.textContent='Masukkan ID Discord yang valid.';return}
+ if(!confirm(discord+' → '+(action==='grant'?rank9.selectedOptions[0].textContent:params.blocked?'Blokir':'Buka blokir')+'?'))return
+ try{await api(action,{discord,...params});await switch9('team');feedback.textContent='Pengaturan tersimpan.'}catch(e){say9(e)}
+}
+apply9.onclick=()=>change9('grant',{priv:rank9.value});ban9.onclick=()=>change9('block',{blocked:true});free9.onclick=()=>change9('block',{blocked:false})
+sync9.onclick=async()=>{await reloadRows();if(!feedback.textContent)await switch9(view9)}
+function questionRow(value=''){
+ if(qList9.children.length>=8)return
+ const row=text9(qList9,'div','');row.className='row'
+ const field=text9(row,'input','');field.maxLength=150;field.value=value;field.placeholder='Tulis pertanyaan khusus'
+ const del=text9(row,'button','×');del.onclick=()=>row.remove()
+}
+newQuestion9.onclick=()=>questionRow()
+function extraFields(){
+ const list=vacancies.find(j=>j.name===data[jobKey])?.questions||[]
+ extra9=list.map(question=>({question,answer:extra9.find(a=>a.question===question)?.answer||''}))
+ for(const item of extra9){
+ const label=text9(fields.firstElementChild,'label',item.question);label.className='wide'
+ const field=text9(label,'textarea','');field.required=true;field.maxLength=600;field.value=item.answer
+ field.oninput=()=>{item.answer=field.value.trim();field.setCustomValidity(item.answer?'':'Isi jawaban ini.')}
+ }
+}
+function extraText(list){return (list||[]).map(x=>'\n\n'+x.question+'\n'+x.answer).join('')}
+csv9.onclick=()=>{
+ const safe=v=>{let x=String(v??'');if(/^[\s]*[=+@-]/.test(x)||/^\d{15,}$/.test(x))x="'"+x;return '"'+x.replaceAll('"','""')+'"'}
+ const table=[['Nomor','Nama','Discord ID','Posisi','Status','Dikirim'],...visible9.map(a=>[refNo(a.id),a.data['Nama panggilan'],a.data['ID Discord'],a.data[jobKey],a.status,a.created])]
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\uFEFF'+table.map(r=>r.map(safe).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'}));a.download='LC-Rekrutmen.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
+}
+adminBtn.onclick=async()=>{if(demo)return openPanel();try{await api('access');return openPanel()}catch{}errorLogin.textContent='';loginBox.showModal();pw.focus()}
 pw.onkeydown=e=>{if(e.key==='Enter')signIn.click()}
 signIn.onclick=async()=>{try{await api('login',{password:pw.value});loginBox.close();await openPanel()}catch(e){errorLogin.textContent=e.message}finally{pw.value=''}}
-async function openPanel(){panel.showModal();query.value=job7.value=filter.value='';await reloadRows()}
-async function reloadRows(){feedback.textContent='';detail.textContent='Pilih pelamar untuk membaca jawaban.';try{rows=await api('list');agenda();stats.innerHTML=states.map(s=>'<div>'+s+'<b>'+rows.filter(a=>a.status===s).length+'</b></div>').join('');renderList()}catch(e){feedback.textContent=e.message}}
+async function openPanel(){
+try{privilege=(await api('access')).role}catch(e){alert(e.message);return}
+level9.textContent=privilege
+design9.hidden=grant9.hidden=privilege!=='Owner'
+for(const el of [team9,log9,manageJobs,csv9,bulk9])el.hidden=privilege==='Interviewer'
+panel.showModal();switch9('home');query.value=job7.value=filter.value='';await reloadRows()}
+async function reloadRows(){feedback.textContent='';detail.textContent='Pilih pelamar untuk membaca jawaban.';try{rows=await api('list');catalog=await api('jobs');positionFilter();agenda();stats.innerHTML=states.map(s=>'<div>'+s+'<b>'+rows.filter(a=>a.status===s).length+'</b></div>').join('');renderList();summaryDashboard()}catch(e){feedback.textContent=e.message}}
 refresh.onclick=reloadRows
 logout.onclick=()=>panel.close()
-panel.onclose=()=>{rows=[];agendaList.replaceChildren();records.replaceChildren();detail.replaceChildren();stats.replaceChildren();api('logout').catch(()=>{})}
+panel.onclose=()=>{rows=[];visible9=[];latest9.replaceChildren();events9.replaceChildren();members9.replaceChildren();uid9.value="";agendaList.replaceChildren();records.replaceChildren();detail.replaceChildren();stats.replaceChildren();api('logout').catch(()=>{})}
 const refNo=id=>'LC-'+String(id).padStart(4,'0')
 function scheduleText(m){
  if(!m)return ''
@@ -127,7 +312,7 @@ agendaTitle.textContent='Agenda wawancara • '+list.length+' sesi'
 for(const a of list){
 const b=document.createElement('button')
 b.textContent=refNo(a.id)+'  /  '+a.data['Nama panggilan']+'\n'+scheduleText(a.meeting).split('\n').slice(0,2).join('\n')
-b.onclick=()=>{review(a);detail.scrollIntoView({block:'start'})}
+b.onclick=()=>{switch9("apps");review(a);detail.scrollIntoView({block:'start'})}
 agendaList.append(b)}
 if(!list.length)agendaList.textContent='Belum ada jadwal mendatang.'
 }
@@ -158,32 +343,46 @@ function editSchedule(a){
  if(confirmation!==refNo(a.id)){feedback.textContent='Nomor tidak cocok. Penghapusan dibatalkan.';return}
  try{await api('delete',{id:a.id,rev:a.rev,confirmation});await reloadRows();feedback.textContent=refNo(a.id)+' dihapus.'}catch(e){feedback.textContent=e.message}
  }
- detail.append(del)
+ if(privilege==="Owner")detail.append(del)
  return read
 }
 
-function renderList(){
+function renderList(){visible9=[];
 records.replaceChildren()
 for(let a of rows){
 let v=pages.flat().map(([key])=>a.data[key])
 if(job7.value&&job7.value!==v[4])continue
 if(filter.value&&a.status!==filter.value||![refNo(a.id),v[0],v[2],v[3],a.data["ID Discord"]].join(' ').toLowerCase().includes(query.value.toLowerCase()))continue
-let b=document.createElement('button');b.style.whiteSpace='pre-line';b.textContent='#'+a.id+'  '+v[0]+'\n'+v[4]+' • '+a.status;if([a.notify_in,a.notify_out].some(x=>x&&x!=='sent'))b.textContent+='\n◉ Periksa Discord'
-b.onclick=()=>{for(const el of records.children)el.classList.toggle('chosen',el===b);review(a)};records.append(b)}
+visible9.push(a);let b=document.createElement('button');b.style.setProperty('--tag',a.data.roleColor||'#398cff');b.style.whiteSpace='pre-line';b.textContent=(a.data.roleIcon||'📋')+'  '+refNo(a.id)+'  '+v[0]+'\n'+v[4]+' • '+a.status;if([a.notify_in,a.notify_out].some(x=>x&&x!=='sent'))b.textContent+='\n◉ Periksa Discord'
+b.onclick=()=>{for(const el of records.querySelectorAll('button'))el.classList.toggle('chosen',el===b);review(a)};const line=document.createElement('div');line.className='row'
+if(privilege!=='Interviewer'&&['Menunggu','Wawancara'].includes(a.status)){const check=text9(line,'input','');check.type='checkbox';check.value=a.id;check.setAttribute('aria-label','Pilih '+refNo(a.id))}
+line.append(b);records.append(line)}
 if(!records.children.length)records.textContent='Tidak ada lamaran.'}
 job7.onchange=query.oninput=filter.onchange=renderList
+bulk9.onclick=async()=>{
+const selected=visible9.filter(a=>records.querySelector('input[value="'+a.id+'"]:checked'))
+if(!selected.length||selected.length>20){feedback.textContent='Centang 1–20 lamaran yang masih diproses.';return}
+const status=prompt('Ketik Diterima atau Ditolak untuk '+selected.length+' lamaran.')
+if(!['Diterima','Ditolak'].includes(status))return
+const message=prompt('Pesan pelamar (kosong untuk mempertahankan pesan masing-masing).','')
+if(message===null||message.length>500||!confirm(status+' untuk '+selected.map(a=>refNo(a.id)).join(', ')+'? Setiap pelamar ditandai di Discord dan jadwal dihapus.'))return
+bulk9.disabled=true
+let failed=[],retry=[]
+for(const a of selected)try{const r=await api('review',{id:a.id,rev:a.rev,status,note:message||a.note,internal:a.internal_note||'',meeting:null});if(r.notification!=='Terkirim')retry.push(refNo(a.id))}catch{failed.push(refNo(a.id))}
+bulk9.disabled=false;await reloadRows();feedback.textContent=(selected.length-failed.length)+' keputusan tersimpan.'+(failed.length?' Gagal: '+failed.join(', '):'')+(retry.length?' Periksa Discord: '+retry.join(', '):'')
+}
 function review(a){
 feedback.textContent=''
 detail.innerHTML='<b></b><pre></pre><label>Keputusan<select id=decision>'+states.map(s=>'<option>'+s+'</option>').join('')+'</select></label><label>Pesan untuk pelamar<textarea id=note maxlength=500 placeholder="Misalnya jadwal wawancara dan kanal Discord"></textarea></label><button class=primary id=approve>Konfirmasi keputusan</button>'
 detail.querySelector('b').textContent='#'+a.id+' • '+new Date(a.created).toLocaleString('id-ID')
-detail.querySelector('pre').textContent=[...pages.flat().map(([key])=>key),'ID Discord','Nama Discord'].map(k=>k+'\n'+a.data[k]).join('\n\n')
+detail.querySelector('pre').textContent=[...pages.flat().map(([key])=>key),'ID Discord','Nama Discord'].map(k=>k+'\n'+a.data[k]).join('\n\n')+extraText(a.data.custom)
 const box=document.createElement('div')
 box.style.cssText='padding:12px 0;line-height:2;color:#a9ccff;font-size:13px'
 for(const [kind,label,x] of [['inbox','Lamaran ke admin',a.notify_in],['result','Hasil ke pelamar',a.notify_out]]){
 const row=document.createElement('div')
 const retry=x==='failed'||x==='pending'||(Number(x)>0&&Date.now()-Number(x)>60000)
 row.textContent=label+' • '+(!x?'Belum ada pengiriman':x==='sent'?'Terkirim ✓':x==='failed'?'Gagal':'Dalam proses')
-if(retry){
+if(retry&&privilege!=="Interviewer"){
 const btn=document.createElement('button')
 btn.style.cssText='padding:6px 9px;margin:0 0 0 10px'
 btn.textContent='Kirim ulang'
@@ -194,6 +393,15 @@ row.append(btn)}
 box.append(row)}
 detail.querySelector('pre').after(box)
 decision.value=a.status;note.value=a.note
+const template=document.createElement('select')
+template.add(new Option('Pilih template pesan',''))
+for(const t of ['Terima kasih sudah mendaftar. Silakan hadir 10 menit sebelum wawancara.','Selamat bergabung! Hubungi tim rekrutmen untuk orientasi.','Terima kasih atas waktumu. Silakan coba lagi pada kesempatan berikutnya.'])template.add(new Option(t,t))
+template.onchange=()=>{if(template.value)note.value=template.value}
+note.before(template)
+if(privilege==='Interviewer'){
+ if(!['Menunggu','Wawancara'].includes(a.status)){detail.querySelectorAll('button,select,textarea').forEach(e=>e.disabled=true);return}
+ decision.value='Wawancara';decision.disabled=true
+}
 const getMeeting=editSchedule(a)
 approve.onclick=async()=>{const status=decision.value,message=note.value.trim()
 const meeting=status==='Wawancara'?getMeeting():null
@@ -204,20 +412,20 @@ try{const r=await api('review',{id:a.id,rev:a.rev,status,note:message,internal:i
 function draw(){
 msg.textContent=''
 document.querySelector('nav').innerHTML=steps.map((v,i)=>'<span class="'+(i<=page?'active':'')+'"><b>'+(i<page?'✓':i+1)+'</b>'+v+'</span>').join('<i></i>')
-document.querySelector('h2').textContent=['Data diri','Pertanyaan seleksi','Tinjau lamaran'][page]
+form.querySelector('h2').textContent=['Data diri','Pertanyaan seleksi','Tinjau lamaran'][page]
 desc.textContent=['Lengkapi semua kolom untuk melanjutkan.','Jawab setiap pertanyaan dengan bahasamu sendiri.',mode.textContent][page]
 back.hidden=!page;next.textContent=page<2?'Lanjutkan   →':online?(demo?'Simulasikan lamaran →':'Kirim lamaran →'):'Unduh lamaran ↓'
 if(page===2){summary='LEMBAR CERITA • PENDAFTARAN STAFF\n\n'+Object.entries(data).map(([k,v])=>k+'\n'+v).join('\n\n')
-fields.innerHTML='<pre></pre><label><input required type=checkbox> Data saya benar dan saya bersedia dihubungi melalui Discord.</label>';fields.firstChild.textContent=summary;return}
-fields.innerHTML='<div class=grid>'+pages[page].map(([k,h,t])=>'<label class="'+(page?'wide':'')+'">'+k+(t==='area'?'<textarea required minlength=15 maxlength=900 placeholder="'+h+'"></textarea>':t?.includes('|')?'<select required><option value="">'+h+'</option>'+t.split('|').map(o=>'<option>'+o+'</option>').join('')+'</select>':'<input required maxlength=80 placeholder="'+h+'" '+(t?'type=number min=1 max=120':'pattern=".*\\S.*"')+'>')+'</label>').join('')+'</div>'
-Array.from(fields.querySelectorAll('input,textarea,select')).forEach((e,i)=>{let k=pages[page][i][0];if(k==='Username Discord')e.readOnly=true;e.value=data[k]||'';e.oninput=()=>e.setCustomValidity('')})}
-function save(){if(page<2)Array.from(fields.querySelectorAll('input,textarea,select')).forEach((e,i)=>{data[pages[page][i][0]]=e.value.trim();if(page&&e.value.trim().length<15)e.setCustomValidity('Tulis minimal 15 karakter.')})}
+summary+=extraText(extra9);fields.innerHTML='<pre></pre><label><input required type=checkbox> Data saya benar dan saya bersedia dihubungi melalui Discord.</label>';fields.firstChild.textContent=summary;return}
+fields.innerHTML='<div class=grid>'+pages[page].map(([k,h,t])=>'<label class="'+(page?'wide':'')+'">'+k+(t==='area'?'<textarea required minlength=15 maxlength=900 placeholder="'+h+'"></textarea>':t==='job'?'<select required><option value="">'+h+'</option>' + '' + '</select>':'<input required maxlength=80 placeholder="'+h+'" '+(t?'type=number min=1 max=120':'pattern=".*\\S.*"')+'>')+'</label>').join('')+'</div>'
+if(page===0)populateSelect();Array.from(fields.querySelectorAll('input,textarea,select')).forEach((e,i)=>{let k=pages[page][i][0];if(k==='Username Discord')e.readOnly=true;e.value=data[k]||'';e.oninput=()=>e.setCustomValidity('')});if(page===1)extraFields()}
+function save(){if(page<2)Array.from(fields.querySelectorAll('input,textarea,select')).slice(0,pages[page].length).forEach((e,i)=>{data[pages[page][i][0]]=e.value.trim();if(page&&e.value.trim().length<15)e.setCustomValidity('Tulis minimal 15 karakter.')})}
 back.onclick=()=>{save();page--;if(!page)roles.style.display="flex";draw()}
 form.onsubmit=async e=>{e.preventDefault();save();if(!form.reportValidity())return
 if(page<2){page++;roles.style.display="none";draw();form.scrollIntoView({block:'nearest'});return}
 next.disabled=back.disabled=true
 try{
-const {code}=await api('daftar',{...data,account:account.id})
+const {code}=await api('daftar',{...data,custom:extra9,account:account.id})
 token.value=code
 form.innerHTML='<em>MENUNGGU KONFIRMASI ADMIN</em><h2>'+(demo?'Simulasi berhasil':'Lamaran terkirim')+'</h2><p>Lihat hasil di Lamaran saya atau simpan kode cadangan ini. Jangan bagikan kepada orang lain.</p><input aria-label="Kode lamaran" readonly id=receipt><div class="row actions"><button type=button id=copyCode>Salin kode</button><button type=button id=track class=primary>Lihat status →</button></div>'
 receipt.value=code
@@ -225,18 +433,90 @@ copyCode.onclick=async()=>{receipt.select();try{await navigator.clipboard.writeT
 track.onclick=()=>{token.value=code;lookup.showModal();findBtn.click()}
 roles.hidden=true;roles.style.display='none'
 }catch(e){msg.textContent=e.message;next.disabled=back.disabled=false}}
-roles.onclick=e=>{if(e.target.tagName!=='BUTTON')return;save();page=0;data['Posisi yang dilamar']=e.target.textContent;draw();fields.querySelector('select').dispatchEvent(new Event('change'));form.scrollIntoView({block:'nearest'})}
-form.onchange=e=>{if(e.target.tagName==='SELECT')for(const b of roles.children)b.classList.toggle('picked',b.textContent===e.target.value)}
+form.onchange=e=>{if(e.target.tagName==='SELECT'){data[jobKey]=e.target.value;markJob(e.target.value)}}
+let vacancies=[],catalog={items:[],rev:0},editIndex=-1
+const jobKey='Posisi yang dilamar'
+const icons8=['🎧','🛡️','🎬','💻','🎨','📣','⭐','📋','🎮','🤝']
+for(const i of icons8)jobIcon.add(new Option(i,i))
+function roleCard(j,interactive){
+ const el=document.createElement(interactive?'button':'div')
+ el.className='role8';el.style.setProperty('--accent',j.color)
+ for(const [tag,value] of [['i',j.icon],['b',j.name],['span',j.about]]){
+ const child=document.createElement(tag);child.textContent=value;el.append(child)}
+ el.dataset.job=j.name
+ if(interactive)el.onclick=()=>{if(page!==0)return;const select=fields.querySelector('select');if(select){select.value=j.name;select.dispatchEvent(new Event('change',{bubbles:true}))}}
+ return el
+}
+function positionFilter(){
+ const previous=job7.value
+ job7.replaceChildren(new Option('Semua posisi',''))
+ for(const name of new Set([...vacancies.map(j=>j.name),...rows.map(r=>r.data[jobKey])]))job7.add(new Option(name,name))
+ job7.value=previous;if(job7.selectedIndex<0)job7.selectedIndex=0
+}
+function markJob(name){
+ for(const b of roles.children){b.classList.toggle('picked',b.dataset.job===name);b.setAttribute('aria-pressed',String(b.dataset.job===name))}
+}
+function populateSelect(){
+ const sel=fields.querySelector('select')
+ if(!sel)return
+ const name=sel.value||data[jobKey]
+ sel.replaceChildren(new Option(vacancies.length?'Pilih posisi':'Belum ada posisi aktif',''))
+ for(const j of vacancies)sel.add(new Option(j.name,j.name))
+ sel.value=name||'';if(sel.selectedIndex<0)sel.selectedIndex=0
+ markJob(sel.value)
+}
+function displayJobs(list){
+ vacancies=list.filter(j=>j.open)
+ badge.textContent=vacancies.length?'●   '+vacancies.length+' POSISI DIBUKA':'PENDAFTARAN DITUTUP'
+ intro8.textContent=vacancies.length?'Pilih posisi untuk melihat tugasnya, lalu masuk dengan Discord.':'Belum ada lowongan. Kamu tetap bisa masuk untuk mengecek lamaran.'
+ roleSummary.replaceChildren();roles.replaceChildren()
+ for(const j of vacancies){
+ const b=document.createElement('button');b.textContent=j.icon+' '+j.name;b.style.setProperty('--accent',j.color)
+ b.onclick=()=>{intro8.textContent=j.about+(j.quota?' • Sisa '+(j.quota-(j.used||0))+' slot':'');for(const c of roleSummary.children)c.classList.toggle('active8',c===b);try{sessionStorage.setItem('lcChoice',j.name)}catch{}}
+ roleSummary.append(b);roles.append(roleCard(j,true))
+ }
+ populateSelect();positionFilter()
+ if(typeof account!=='undefined'&&account&&document.getElementById('next'))form.hidden=!vacancies.length
+}
+function readJob(){return {quota:Number(cap9.value),questions:Array.from(qList9.querySelectorAll('input'),el=>el.value.trim()).filter(Boolean),name:jobName.value.trim().replace(/\s+/g,' '),about:jobAbout.value.trim(),icon:jobIcon.value,color:jobColor.value,open:jobActive.checked}}
+function previewRole(){const j=readJob();j.name||='Nama posisi';j.about||='Deskripsi akan muncul di sini.';cardPreview.replaceChildren(roleCard(j,false))}
+for(const el of [jobName,jobAbout,jobIcon,jobColor])el.oninput=previewRole
+function editJob(i){
+ editIndex=i;jobMsg.textContent=''
+ const j=catalog.items[i]||{name:'',about:'',icon:'⭐',color:'#3399ff',open:true}
+ cap9.value=j.quota||0;qList9.replaceChildren();(j.questions||[]).forEach(questionRow)
+ jobName.value=j.name;jobAbout.value=j.about;jobIcon.value=j.icon;jobColor.value=j.color;jobActive.checked=j.open
+ eraseJob.hidden=i<0;jobList.replaceChildren()
+ catalog.items.forEach((item,k)=>{const b=document.createElement('button');b.classList.toggle('current',i===k);b.textContent=item.icon+'  '+item.name+'\n'+(item.open?'🟢 Dibuka':'⚪ Ditutup')+'  ·  '+rows.filter(a=>a.data[jobKey]===item.name).length+' lamaran';b.onclick=()=>editJob(k);jobList.append(b)})
+ previewRole()
+}
+manageJobs.onclick=async()=>{try{catalog=await api('jobs');editJob(catalog.items.length?0:-1);jobModal.showModal()}catch(e){feedback.textContent=e.message}}
+addJob.onclick=()=>{editJob(-1);jobName.focus()}
+async function commitJobs(remove){
+ const items=catalog.items.slice(),j=readJob()
+ if(!remove&&(!cap9.checkValidity()||new Set(j.questions.map(q=>q.toLowerCase())).size!==j.questions.length)){jobMsg.textContent='Periksa kuota dan pertanyaan ganda.';return}
+ if(remove){if(editIndex<0||!confirm('Hapus posisi '+items[editIndex].name+'? Riwayat lamaran tetap tersimpan.'))return;items.splice(editIndex,1)}
+ else{
+ if(!/^[\p{L}\p{N}][\p{L}\p{N} &+.'()-]{1,39}$/u.test(j.name)||!j.about||items.some((r,i)=>i!==editIndex&&r.name.toLowerCase()===j.name.toLowerCase())||editIndex<0&&items.length>=36){jobMsg.textContent='Gunakan nama unik 2–40 karakter dan isi deskripsi. Maksimal 36 posisi.';return}
+ if(editIndex<0)items.push(j);else items[editIndex]=j
+ }
+ saveJob.disabled=eraseJob.disabled=true
+ try{catalog=await api('saveJobs',{items,rev:catalog.rev});displayJobs(catalog.items.filter(j=>!j.quota||rows.filter(a=>a.data[jobKey]===j.name&&a.status!=='Ditolak').length<j.quota));renderList();summaryDashboard();editJob(remove?-1:items.findIndex(v=>v.name===j.name));jobMsg.textContent=remove?'Posisi dihapus.':'Tersimpan • '+j.name+(j.open?' dibuka.':' ditutup.')}
+ catch(e){jobMsg.textContent=e.message}finally{saveJob.disabled=eraseJob.disabled=false}
+}
+saveJob.onclick=()=>commitJobs(false);eraseJob.onclick=()=>commitJobs(true)
+
 let account
 roles.hidden=true
 async function identify(){
 try{
 if(location.protocol==='file:')throw Error()
-const session=await fetch('/api/staff?route=me');if(!session.ok)throw Error();const {ready,user}=await session.json()
-if(!ready){connect.hidden=true;hint.textContent='Login belum aktif. Pengelola perlu mengisi konfigurasi Discord dan database di Vercel.';return}
+const session=await fetch('/api/staff?route=me');if(!session.ok)throw Error();const {ready,user,jobs,brand}=await session.json();applyTheme(brand);displayJobs(jobs||[])
+if(!ready){intro8.textContent='Portal belum aktif.';connect.hidden=true;hint.textContent='Login belum aktif. Pengelola perlu mengisi konfigurasi Discord dan database di Vercel.';return}
 if(!user){if(location.search.includes('login='))hint.textContent='Login dibatalkan atau gagal. Coba lagi.';return}
 document.body.classList.add('inside');account=user;data['Username Discord']=user.username
-entry.hidden=true;roles.hidden=false;form.hidden=false
+entry.hidden=true;roles.hidden=false;form.hidden=!vacancies.length
+try{let pick=sessionStorage.getItem('lcChoice');if(vacancies.some(v=>v.name===pick))data[jobKey]=pick;sessionStorage.removeItem('lcChoice')}catch{}
 const bar=document.createElement('div')
 bar.id='identity'
 bar.innerHTML='<b></b><button type=button id=myApps>Lamaran saya</button><button type=button id=signOut>Keluar</button>'
@@ -249,7 +529,7 @@ document.head.insertAdjacentHTML('beforeend','<style>.wrap{width:52%;min-width:0
 signOut.onclick=async()=>{try{await api('keluar');location.replace('/')}catch(e){alert(e.message)}}
 myApps.onclick=async()=>{historyList.textContent='Memuat…';historyBox.showModal()
 try{const list=await api('mine');historyList.textContent=list.length?'':'Belum ada lamaran.'
-for(const a of list){const line=document.createElement('p');line.textContent='#'+a.id+' • '+a.status+'\n'+new Date(a.created).toLocaleString('id-ID')+'\n'+scheduleText(a.meeting)+(a.note||'Belum ada pesan admin.');historyList.append(line)}}catch(e){historyList.textContent=e.message}}
+for(const a of list){const line=document.createElement('p');line.textContent=refNo(a.id)+' • '+(a.position||a.data?.[jobKey]||'Staff')+' • '+a.status+'\n'+new Date(a.created).toLocaleString('id-ID')+'\n'+scheduleText(a.meeting)+(a.note||'Belum ada pesan admin.');historyList.append(line)}}catch(e){historyList.textContent=e.message}}
 draw()
 }catch{connect.hidden=true;hint.textContent='Server belum tersedia. Periksa pengaturan Vercel.'}}
 identify()
